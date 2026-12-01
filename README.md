@@ -40,6 +40,16 @@ sans blocage. Diagrammes UML **avant** le code (pas de rétro-ingénierie).
 ./gradlew build
 ```
 
+## Lancement
+
+```bash
+./gradlew :thrift:run                              # service Thrift, port 9090
+TMDB_API_KEY=<clé> ./gradlew :virtual:bootRun      # service REST, port 8080
+./gradlew :client:run --args="find 'The Matrix'"   # client
+```
+
+Rapport de conception : [`docs/rapport.md`](docs/rapport.md).
+
 ## État
 
-Squelette du projet multi-module (structure de base uniquement, implémentation à venir).
+Les cinq modules sont implémentés et testés (`./gradlew build`).
