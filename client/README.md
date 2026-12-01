@@ -4,10 +4,28 @@
 
 Client en ligne de commande.
 
-À implémenter (voir section 5 du sujet) :
-- Appel de `findMovieInformation(title)` sur `VirtualMoviesInformationService` (module `virtual`)
-- Appel de `addMovie(MovieDto)` sur le service Thrift (module `thrift`)
-- Affichage du résultat de chaque opération
-- Utilisation de patterns/DTOs recommandée pour découpler le client des implémentations concrètes
+## Commandes
 
-Dépend de : `virtual`, `thrift`
+```bash
+./gradlew :client:run --args="add 'The Matrix' 1999 2020-05-17 9"
+./gradlew :client:run --args="find 'The Matrix'"
+```
+
+- `find <title>` : appelle `findMovieInformation(title)` sur `VirtualMoviesInformationService`
+- `add <title> <year> <visualisationDate yyyy-MM-dd> <points 0-10>` : appelle `addMovie(MovieDto)`
+  sur le service Thrift
+
+## Packages
+
+- `mashup.client.command` : pattern commande (`Command`, `CommandFactory`, une classe par opération)
+- `mashup.client.gateway` : accès aux services distants derrière deux interfaces
+  (`MovieInformationGateway` en REST, `MovieRegistrationGateway` en Thrift) et `GatewayFactory`
+  (singleton)
+- `mashup.client.dto` : DTOs propres au client, indépendants de ceux des autres modules
+
+## Configuration
+
+Variables d'environnement optionnelles : `VIRTUAL_SERVICE_URL` (http://localhost:8080),
+`THRIFT_HOST` (localhost), `THRIFT_PORT` (9090).
+
+Dépend de : `virtual` (via HTTP), `thrift`
