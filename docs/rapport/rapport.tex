@@ -1,0 +1,1235 @@
+% Rapport du projet Movie Service Mashup
+% Compilation : tectonic rapport.tex   (ou xelatex rapport.tex, deux passes)
+
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------------------
+% Informations de la page de titre (à adapter si besoin)
+% ---------------------------------------------------------------------------
+\newcommand{\coursename}{Architecture logicielle}
+\newcommand{\projectname}{Movie Service Mashup}
+\newcommand{\groupmembers}{Ghilas \quad·\quad Anas \quad·\quad Kamelia}
+\newcommand{\academicyear}{Année universitaire 2026--2027}
+\newcommand{\repourl}{https://github.com/Ghilas-Sab/Movie_Service_Mashup}
+
+% ---------------------------------------------------------------------------
+\usepackage{fontspec}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.3cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{dirtree}
+\usepackage{adjustbox}
+\usepackage{rotating}
+\usepackage{tikz}
+\usepackage{pgf-umlsd}
+\usepackage[hidelinks]{hyperref}
+
+\usetikzlibrary{babel,shapes.multipart,positioning,arrows.meta,fit,calc,backgrounds}
+
+% ---------------------------------------------------------------------------
+% Mise en page
+% ---------------------------------------------------------------------------
+\definecolor{accent}{RGB}{31,73,125}
+\definecolor{codebg}{RGB}{246,247,249}
+\definecolor{codeframe}{RGB}{210,214,220}
+\definecolor{codekw}{RGB}{0,51,153}
+\definecolor{codestr}{RGB}{0,110,40}
+\definecolor{codecom}{RGB}{120,120,120}
+\definecolor{pkgfill}{RGB}{244,247,252}
+
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{2.2ex plus 1ex}{1.2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\projectname}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.45em}
+\setlength{\emergencystretch}{3em}
+\tolerance=2000
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\lstdefinestyle{base}{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe},
+  framesep=4pt, xleftmargin=6pt, xrightmargin=6pt,
+  keywordstyle=\color{codekw}\bfseries,
+  stringstyle=\color{codestr},
+  commentstyle=\color{codecom}\itshape,
+  showstringspaces=false, columns=fullflexible, keepspaces=true,
+  breaklines=true, tabsize=4, upquote=true
+}
+\lstdefinelanguage{thrift}{
+  morekeywords={namespace,struct,exception,service,void,string,i16,list,throws,java},
+  sensitive=true, morecomment=[l]{//}
+}
+\lstset{style=base}
+
+% ---------------------------------------------------------------------------
+% Styles UML (TikZ)
+% ---------------------------------------------------------------------------
+\tikzset{
+  umlfont/.style={font=\scriptsize\sffamily},
+  % classe réduite au nom (diagrammes de haut niveau)
+  box/.style={umlfont, draw, fill=white, align=center, inner sep=3pt,
+              minimum height=7mm, minimum width=18mm},
+  % classe complète à trois compartiments
+  cls/.style={umlfont, draw, fill=white, align=center, rectangle split, rectangle split parts=3,
+              rectangle split part align={center,left,left},
+              rectangle split empty part height=2pt, inner sep=2.5pt},
+  realize/.style={dashed, -{Triangle[open,length=2.4mm,width=2.2mm]}},
+  inherit/.style={-{Triangle[open,length=2.4mm,width=2.2mm]}},
+  dep/.style={dashed, -{Straight Barb[length=1.6mm]}},
+  assoc/.style={-{Straight Barb[length=1.6mm]}},
+  lbl/.style={font=\tiny\sffamily, fill=white, inner sep=1pt},
+  pkg/.style={draw=gray!70, dashed, rounded corners=2pt, fill=pkgfill, inner sep=8pt},
+  pkgname/.style={font=\scriptsize\sffamily\bfseries, text=gray!40!black, anchor=north west, inner sep=3pt},
+}
+\newcommand{\st}[1]{{\tiny«#1»}\\}
+\newcommand{\stat}[1]{\underline{#1}}
+\newcommand{\mem}[1]{\begin{tabular}{@{}l@{}}#1\end{tabular}}
+
+\begin{document}
+
+% ===========================================================================
+% Page de titre
+% ===========================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+  {\large\scshape \coursename\par}
+  \vspace{0.4cm}
+  {\color{accent}\rule{\linewidth}{1pt}\par}
+  \vspace{0.6cm}
+  {\Huge\bfseries \projectname\par}
+  \vspace{0.4cm}
+  {\Large Rapport de conception et de réalisation\par}
+  \vspace{0.6cm}
+  {\color{accent}\rule{\linewidth}{1pt}\par}
+  \vspace{2cm}
+
+  \begin{tikzpicture}[umlfont, node distance=6mm and 9mm]
+    \node[box] (cl) {client\\{\tiny ligne de commande}};
+    \node[box, right=of cl] (vi) {virtual\\{\tiny REST / Spring Boot}};
+    \node[box, right=of vi] (tm) {tmdb\\{\tiny client REST}};
+    \node[box, below=of vi] (th) {thrift\\{\tiny service Thrift}};
+    \node[box, right=of th] (mo) {model\\{\tiny base de films}};
+    \draw[dep] (cl) -- (vi);
+    \draw[dep] (vi) -- (tm);
+    \draw[dep] (vi) -- (th);
+    \draw[dep] (cl) |- (th);
+    \draw[dep] (th) -- (mo);
+  \end{tikzpicture}
+
+  \vfill
+  {\large Groupe :\par}
+  \vspace{0.2cm}
+  {\Large \groupmembers\par}
+  \vspace{1cm}
+  {Dépôt : \url{\repourl}\par}
+  \vspace{0.3cm}
+  {\academicyear\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ===========================================================================
+\section{Introduction}
+% ===========================================================================
+
+Walter White tient depuis des années une petite base de données des films qu'il a regardés :
+pour chacun il note le titre, l'année de sortie, la date à laquelle il l'a vu et la note qu'il lui
+a donnée sur dix. Le projet consiste à rendre cette base accessible à travers plusieurs couches de
+services, puis à la croiser avec les informations publiques de \emph{The Movie Database} (TMDb)
+afin d'obtenir, pour un titre donné, une fiche complète : genres, affiche, distribution, biographie
+des acteurs, mais aussi la date de visionnage et la note de Walter.
+
+Le sujet est découpé en cinq exercices, chacun correspondant à un module du projet :
+\begin{enumerate}
+  \item \code{model} : le modèle métier, c'est-à-dire la base de films en mémoire ;
+  \item \code{thrift} : un service web Apache Thrift qui expose les opérations du modèle ;
+  \item \code{tmdb} : un client de l'API REST de TMDb ;
+  \item \code{virtual} : un service REST Spring Boot, \code{VirtualMoviesInformationService}, qui combine
+        les deux sources précédentes ;
+  \item \code{client} : un client en ligne de commande qui permet d'appeler le service virtuel et le
+        service Thrift.
+\end{enumerate}
+
+Le projet est écrit en Java 21 et organisé en build Gradle multi-projet. Le code est versionné sur
+GitHub (\url{\repourl}). Nous avons travaillé à trois en répartissant les modules selon leurs
+dépendances : Ghilas a pris en charge \code{model} et \code{thrift}, qui sont étroitement liés ;
+Anas a réalisé \code{tmdb}, qui ne dépend d'aucun autre module ; Kamelia a développé \code{virtual}
+et \code{client}, qui intègrent le travail des deux autres. Chacun a travaillé sur sa propre branche
+et les modules ont été intégrés à \code{main} par \emph{pull requests}.
+
+Pour pouvoir avancer en parallèle, nous avons d'abord fixé ensemble les interfaces et les objets de
+transfert (DTO) de chaque module à partir des diagrammes du sujet. Une fois ces contrats établis,
+l'implémentation d'un module ne bloquait plus celle des autres : le service virtuel a par exemple
+pu être testé avec des doublures des clients Thrift et TMDb avant que ceux-ci ne soient terminés.
+
+Ce rapport présente d'abord l'architecture générale (section~\ref{sec:archi}), puis la conception
+détaillée de chaque module (sections~\ref{sec:model} à~\ref{sec:client}). Il se termine par les
+conventions de code et les tests (section~\ref{sec:qualite}), les instructions de compilation et
+d'installation (section~\ref{sec:install}) et la liste des problèmes connus
+(section~\ref{sec:problemes}).
+
+% ===========================================================================
+\section{Architecture globale}\label{sec:archi}
+% ===========================================================================
+
+\subsection{Modules et dépendances}
+
+Le tableau~\ref{tab:modules} résume le rôle de chaque module et ses dépendances. La règle que nous
+nous sommes fixée est qu'un module ne connaît que les couches dont il a besoin, et qu'il les
+manipule à travers des interfaces plutôt qu'à travers leurs implémentations.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l c X l@{}}
+\toprule
+\textbf{Module} & \textbf{Ex.} & \textbf{Rôle} & \textbf{Dépend de} \\
+\midrule
+\code{model}   & 1 & Base de films de Walter, en mémoire, pré-remplie au démarrage & -- \\
+\code{thrift}  & 2 & Service Apache Thrift exposant le modèle sur le réseau (port 9090) & \code{model} \\
+\code{tmdb}    & 3 & Client de l'API REST TheMovieDB & -- \\
+\code{virtual} & 4 & Service REST Spring Boot combinant Thrift et TMDb (port 8080) & \code{thrift}, \code{tmdb} \\
+\code{client}  & 5 & Client en ligne de commande & \code{thrift} (+ HTTP vers \code{virtual}) \\
+\bottomrule
+\end{tabularx}
+\caption{Modules Gradle du projet.}
+\label{tab:modules}
+\end{table}
+
+À l'exécution, le système se compose de trois processus : le serveur Thrift, qui embarque le
+modèle ; le service virtuel, qui appelle le serveur Thrift et l'API TMDb ; et le client, lancé à la
+demande. La figure~\ref{fig:deploiement} montre ces processus et les protocoles qui les relient. Elle
+reprend la structure de la figure~4 du sujet.
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[umlfont]
+  \node[box, minimum width=22mm, minimum height=11mm] (user) at (0,0) {Utilisateur};
+  \node[box, minimum width=26mm, minimum height=11mm] (cli) at (4.2,0) {\st{processus}\code{client}};
+  \node[box, minimum width=32mm, minimum height=11mm] (vir) at (10.4,0) {\st{processus Spring Boot}\code{virtual}\\{\tiny port 8080}};
+  \node[box, minimum width=26mm, minimum height=11mm] (api) at (16.4,0) {\st{service externe}API TMDb};
+  \node[box, minimum width=48mm, minimum height=11mm] (thr) at (7.3,-3.4) {\st{processus}\code{thrift} + \code{model}\\{\tiny port 9090}};
+
+  \draw[dep] (user) -- node[lbl, above=2pt] {«uses»} (cli);
+  \draw[dep] (cli) -- node[lbl, above=2pt] {HTTP : GET /movies} node[lbl, below=2pt] {findMovieInformation} (vir);
+  \draw[dep] (vir) -- node[lbl, above=2pt] {HTTPS} node[lbl, below=2pt] {search, movie, credits, person} (api);
+  \draw[dep] (cli.south) |- node[lbl, left=2pt, pos=0.3] {Thrift : addMovie} (thr.west);
+  \draw[dep] (vir.south) |- node[lbl, right=2pt, pos=0.3] {Thrift : findMovieByTitle} (thr.east);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Processus à l'exécution et protocoles de communication.}
+\label{fig:deploiement}
+\end{figure}
+
+\subsection{Abstractions du \code{VirtualMoviesInformationService}}
+
+La figure~\ref{fig:abstractions} montre les abstractions des quatre modules impliqués dans le service
+virtuel. Conformément au sujet, les opérations et les attributs n'y figurent pas : le diagramme sert
+uniquement à faire apparaître les dépendances entre interfaces, implémentations et
+\emph{factories}.
+
+Trois idées structurent cette architecture.
+
+\paragraph{Une façade.} \code{VirtualMoviesInformationServiceImpl} est le seul endroit qui sait que
+l'information vient de deux sources. Le contrôleur REST ne dépend que de l'interface
+\code{VirtualMoviesInformationService}, qui expose une seule opération et renvoie un seul DTO.
+
+\paragraph{Des dépendances vers des interfaces.} La façade ne connaît ni la classe générée par
+Thrift pour le client réseau, ni \code{TMDbClientImpl}. Elle reçoit à la construction un
+\code{ThriftMovieClient} et un \code{MovieInformationClient}. Ce choix nous a permis de tester le
+service avec des doublures, sans serveur Thrift ni accès réseau, et il permettrait de remplacer une
+source de données sans toucher au service.
+
+\paragraph{Des \emph{factories} singleton.} Le sujet impose deux \emph{factories} qui se comportent en
+singleton : \code{MovieModelFactory} côté modèle et \code{MovieInformationClientFactory} côté TMDb.
+Elles fournissent l'unique instance de l'implémentation concrète, et le code appelant ne voit que
+l'interface.
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[umlfont]
+  % --- module virtual
+  \node[box] (ctrl)  at (0,0)      {VirtualMoviesInformationController};
+  \node[box] (vmis)  at (6,0)      {\st{interface}VirtualMoviesInformationService};
+  \node[box] (vimpl) at (6,-2)     {VirtualMoviesInformationServiceImpl};
+  \node[box] (vdto)  at (13,-2)    {VirtualServiceMovieDTO};
+  \node[box] (tmc)   at (0,-2)     {\st{interface}ThriftMovieClient};
+  \node[box] (tmci)  at (0,-4)     {ThriftMovieClientImpl};
+  % --- module thrift
+  \node[box] (ms)    at (0,-6.6)   {\st{interface}MovieService};
+  \node[box] (msi)   at (0,-8.6)   {MovieServiceThriftImpl};
+  \node[box] (mdto)  at (4.6,-6.6) {MovieDto};
+  % --- module model
+  \node[box] (mm)    at (0,-11.2)  {\st{interface}MovieModel};
+  \node[box] (mmi)   at (0,-13.2)  {MovieModelImpl};
+  \node[box] (mmf)   at (4.6,-13.2){\st{singleton}MovieModelFactory};
+  % --- module tmdb
+  \node[box] (mic)   at (9,-6.6)   {\st{interface}MovieInformationClient};
+  \node[box] (tci)   at (9,-8.6)   {TMDbClientImpl};
+  \node[box] (midto) at (13,-6.6)  {MovieInfoDto};
+  \node[box] (micf)  at (13,-8.6)  {\st{singleton}MovieInformationClientFactory};
+
+  \begin{scope}[on background layer]
+    \node[pkg, fit=(ctrl)(vmis)(vimpl)(vdto)(tmc)(tmci), inner ysep=12pt] (pv) {};
+    \node[pkg, fit=(ms)(msi)(mdto), inner ysep=12pt] (pt) {};
+    \node[pkg, fit=(mm)(mmi)(mmf), inner ysep=12pt] (pm) {};
+    \node[pkg, fit=(mic)(tci)(midto)(micf), inner ysep=12pt] (pd) {};
+  \end{scope}
+  \node[pkgname] at (pv.north west) {virtual};
+  \node[pkgname] at (pt.north west) {thrift};
+  \node[pkgname] at (pm.north west) {model};
+  \node[pkgname] at (pd.north west) {tmdb};
+
+  \draw[dep] (ctrl) -- (vmis);
+  \draw[realize] (vimpl) -- (vmis);
+  \draw[dep] (vimpl) -- (tmc);
+  \draw[dep] (vimpl) -- node[lbl, above=1pt] {«creates»} (vdto);
+  \draw[dep] (vimpl.south) -- ++(0,-1.2) -| (mic.north);
+  \draw[realize] (tmci) -- (tmc);
+  \draw[dep] (tmci) -- node[lbl, right=2pt] {«remote call»} (ms);
+  \draw[dep] (tmc.south east) -- (mdto.north);
+  \draw[realize] (msi) -- (ms);
+  \draw[dep] (ms) -- node[lbl, above=1pt] {«uses»} (mdto);
+  \draw[dep] (msi) -- (mm);
+  \draw[realize] (mmi) -- (mm);
+  \draw[dep] (mmf) -- node[lbl, above=1pt] {«creates»} (mmi);
+  \draw[realize] (tci) -- (mic);
+  \draw[dep] (mic) -- node[lbl, above=1pt] {«uses»} (midto);
+  \draw[dep] (micf) -- node[lbl, above=1pt] {«creates»} (tci);
+  \draw[inherit] (vdto) -- (midto);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Abstractions impliquées dans la mise en œuvre du \code{VirtualMoviesInformationService}.}
+\label{fig:abstractions}
+\end{figure}
+
+Deux relations méritent d'être soulignées. D'abord, \code{VirtualServiceMovieDTO} hérite de
+\code{MovieInfoDto} : le DTO du service virtuel est une fiche TMDb enrichie des données propres à
+Walter, ce qui évite de dupliquer le titre et l'année, présents dans les deux sources (le sujet
+demande explicitement de ne pas dupliquer l'information). Ensuite, le lien entre
+\code{ThriftMovieClientImpl} et \code{MovieService} est un appel distant : le module \code{virtual}
+n'utilise du module \code{thrift} que le code généré (l'interface du service, son stub client et
+\code{MovieDto}), jamais l'implémentation côté serveur.
+
+\subsection{Composants du client}
+
+Le client en ligne de commande (figure~\ref{fig:client-global}) repose sur deux patrons de conception.
+
+Le premier est le patron \emph{Commande}. \code{CommandFactory} analyse les arguments de la ligne de
+commande et construit l'objet \code{Command} correspondant, déjà paramétré. Le programme principal,
+\code{MovieClientApplication}, se contente d'appeler \code{execute} sans savoir de quelle opération
+il s'agit. Ajouter une nouvelle opération revient à écrire une nouvelle classe de commande et à
+l'enregistrer dans la \emph{factory}.
+
+Le second est une couche de \emph{passerelles} (\emph{gateways}). Les commandes ne connaissent que deux
+interfaces, \code{MovieInformationGateway} et \code{MovieRegistrationGateway}, qui manipulent des DTO
+propres au client. Le protocole réellement utilisé, HTTP pour le service virtuel et Thrift pour
+l'ajout d'un film, est confiné dans les implémentations de ces interfaces. Celles-ci sont créées par
+\code{GatewayFactory}, un singleton qui lit la configuration (adresses et ports) dans les variables
+d'environnement. C'est ce qui découple le client des clients des autres services web, comme le
+recommande le sujet.
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[umlfont]
+  \node[box] (app)  at (0,0)      {MovieClientApplication};
+  \node[box] (cf)   at (4.8,0)    {CommandFactory};
+  \node[box] (cmd)  at (10,0)     {\st{interface}Command};
+  \node[box] (fc)   at (7.6,-2)   {FindMovieInformationCommand};
+  \node[box] (ac)   at (12.6,-2)  {AddMovieCommand};
+  \node[box] (mig)  at (7.6,-4)   {\st{interface}MovieInformationGateway};
+  \node[box] (mrg)  at (12.6,-4)  {\st{interface}MovieRegistrationGateway};
+  \node[box] (rest) at (7.6,-6)   {RestMovieInformationGateway};
+  \node[box] (thr)  at (12.6,-6)  {ThriftMovieRegistrationGateway};
+  \node[box] (gf)   at (0,-7.6)   {\st{singleton}GatewayFactory};
+  \node[box] (midto) at (3.2,-4)  {MovieInformationDto};
+  \node[box] (cidto) at (3.2,-6)  {CharacterInformationDto};
+  \node[box] (wdto) at (16.6,-4)  {WatchedMovieDto};
+
+  \draw[dep] (app) -- (cf);
+  \draw[dep] (cf) -- node[lbl, above=1pt] {«creates»} (cmd);
+  \draw[realize] (fc) -- (cmd);
+  \draw[realize] (ac) -- (cmd);
+  \draw[dep] (fc) -- (mig);
+  \draw[dep] (ac) -- (mrg);
+  \draw[realize] (rest) -- (mig);
+  \draw[realize] (thr) -- (mrg);
+  \draw[dep] (mig) -- node[lbl, above=1pt] {«uses»} (midto);
+  \draw[dep] (mrg) -- node[lbl, above=1pt] {«uses»} (wdto);
+  \draw[assoc] (midto) -- node[lbl, right=2pt, pos=0.4] {characters *} (cidto);
+  \draw[dep] (app) -- (gf);
+  \draw[dep] (gf.east) -| node[lbl, above=1pt, pos=0.3] {«creates»} (rest.south);
+  \draw[dep] (gf.south) |- ++(0,-0.5) -| node[lbl, above=1pt, pos=0.3] {«creates»} (thr.south);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Principaux composants du client en ligne de commande.}
+\label{fig:client-global}
+\end{figure}
+
+\subsection{Traitement d'un appel à \code{findMovieInformation}}
+
+La figure~\ref{fig:sequence} détaille ce qui se passe lorsque l'utilisateur demande la fiche d'un
+film, par exemple \code{client find "The Matrix"}.
+
+\begin{sidewaysfigure}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textheight}
+\begin{sequencediagram}
+  \renewcommand\unitfactor{0.62}
+  \tikzstyle{inststyle}+=[font=\scriptsize\sffamily, minimum height=9mm, rounded corners=0pt]
+  \newthread[white]{u}{Utilisateur}
+  \newinst[1.1]{c}{\shortstack{:FindMovie\\InformationCommand}}
+  \newinst[1.0]{ctl}{\shortstack{:VirtualMovies\\InformationController}}
+  \newinst[1.0]{f}{\shortstack{:VirtualMovies\\InformationServiceImpl}}
+  \newinst[1.3]{tc}{\shortstack{:ThriftMovie\\ClientImpl}}
+  \newinst[1.4]{ts}{\shortstack{:MovieService\\ThriftImpl}}
+  \newinst[1.4]{m}{:MovieModel}
+  \newinst[1.6]{tm}{:TMDbClientImpl}
+  \newinst[1.8]{api}{API TMDb}
+
+  \begin{call}{u}{find "The Matrix"}{c}{affichage}
+    \begin{call}{c}{GET /movies?title=...}{ctl}{200 + JSON}
+      \begin{call}{ctl}{findMovieInformation(title)}{f}{VirtualServiceMovieDTO}
+        \begin{call}{f}{findMovieByTitle(title)}{tc}{MovieDto}
+          \begin{call}{tc}{findMovieByTitle(title)}{ts}{MovieDto}
+            \begin{call}{ts}{findMovieByTitle(title)}{m}{Movie}
+            \end{call}
+          \end{call}
+        \end{call}
+        \begin{call}{f}{findMovieInformation(title)}{tm}{MovieInfoDto}
+          \begin{call}{tm}{GET /search/movie}{api}{id}
+          \end{call}
+          \begin{sdblock}{par}{}
+            \begin{call}{tm}{GET /movie/\{id\}}{api}{détails}
+            \end{call}
+            \begin{call}{tm}{GET /movie/\{id\}/credits}{api}{casting}
+            \end{call}
+          \end{sdblock}
+          \begin{sdblock}{loop + par}{lots de 20}
+            \begin{call}{tm}{GET /person/\{id\}}{api}{biographie}
+            \end{call}
+          \end{sdblock}
+        \end{call}
+      \end{call}
+    \end{call}
+  \end{call}
+\end{sequencediagram}
+\end{adjustbox}
+\caption{Diagramme de séquence de l'opération \code{findMovieInformation}.}
+\label{fig:sequence}
+\end{sidewaysfigure}
+
+Le client envoie une requête \code{GET /movies?title=The\%20Matrix} au service virtuel. Le contrôleur
+transmet le titre à la façade, qui vérifie d'abord qu'il n'est pas vide, puis interroge le service
+Thrift. Nous avons choisi de commencer par cette source : l'appel est local et peu coûteux, et si
+Walter n'a pas vu le film, la requête se termine par une erreur 404 sans solliciter l'API TMDb.
+
+Lorsque le film est connu, la façade appelle le client TMDb. Celui-ci combine les trois types de
+requêtes décrits dans le sujet : une recherche par titre pour obtenir l'identifiant du film, puis les
+détails et le casting du film, lancés en parallèle puisqu'ils ne dépendent que de l'identifiant,
+et enfin une requête par acteur pour obtenir sa biographie. Ces dernières requêtes sont elles aussi
+envoyées en parallèle, par lots de vingt. La façade assemble ensuite le
+\code{MovieInfoDto} reçu de TMDb et la date de visionnage et la note reçues de Thrift en un
+\code{VirtualServiceMovieDTO}, que Spring sérialise en JSON.
+
+% ===========================================================================
+\section{Module \code{model}}\label{sec:model}
+% ===========================================================================
+
+\subsection{Structure}
+
+Le module ne contient qu'un package, ce qui correspond à sa taille réduite. Le catalogue initial est
+fourni sous forme de ressource.
+
+\begin{center}
+\begin{minipage}{0.92\linewidth}
+\dirtree{%
+.1 model/src/main.
+.2 java/mashup/model\DTcomment{modèle métier : interface, implémentation, factory, entités, exception}.
+.2 resources/movies.json\DTcomment{les 100 films du catalogue fourni avec le sujet}.
+}
+\end{minipage}
+\end{center}
+
+\subsection{Conception}
+
+La figure~\ref{fig:model} reprend le diagramme de la figure~1 du sujet, auquel nous avons ajouté
+la classe \code{MovieCatalogLoader}.
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[umlfont]
+  \node[cls] (mm) at (0,0) {\st{interface}\textbf{MovieModel}
+    \nodepart{second}
+    \nodepart{third}\mem{+ addMovie(title: String, year: short, visualisationDate: LocalDate, punctuation: short): void\\
+    + findMovieByTitle(title: String): Movie \{throws MovieNotFoundException\}\\
+    + findMoviesByYear(year: short): List<Movie>}};
+  \node[cls] (exc) at (0,3.2) {\textbf{MovieNotFoundException}\nodepart{second}
+    \nodepart{third}};
+  \node[box] (ex) at (0,5) {Exception};
+  \node[cls] (mmi) at (0,-3.4) {\textbf{MovieModelImpl}
+    \nodepart{second}\mem{- movies: List<Movie>}
+    \nodepart{third}};
+  \node[cls] (mmf) at (-6,-3.4) {\st{singleton}\textbf{MovieModelFactory}
+    \nodepart{second}\mem{- \stat{INSTANCE: MovieModel}}
+    \nodepart{third}\mem{+ \stat{getModel(): MovieModel}}};
+  \node[cls] (mcl) at (-6,-6) {\textbf{MovieCatalogLoader}
+    \nodepart{second}\mem{- \stat{CATALOG\_RESOURCE: String}}
+    \nodepart{third}\mem{\stat{load(model: MovieModel): void}}};
+  \node[cls] (mv) at (7.6,0) {\textbf{Movie}
+    \nodepart{second}\mem{- title: String\\- year: short}
+    \nodepart{third}};
+  \node[cls] (vi) at (7.6,-3.4) {\textbf{VisualisationInfo}
+    \nodepart{second}\mem{- visualisationDate: LocalDate\\- punctuation: short}
+    \nodepart{third}};
+
+  \draw[inherit] (exc) -- (ex);
+  \draw[dep] (mm) -- node[lbl, right=2pt] {«throws»} (exc);
+  \draw[realize] (mmi) -- (mm);
+  \draw[dep] (mmf) -- node[lbl, above=1pt] {«creates»} (mmi);
+  \draw[dep] (mmf) -- node[lbl, right=2pt] {«uses»} (mcl);
+  \draw[dep] (mm) -- (mv);
+  \draw[assoc] (mv) -- node[lbl, right=2pt] {visualisationInfo} node[lbl, below left=1pt, pos=0.92] {1..*} (vi);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Diagramme de classes du module \code{model}.}
+\label{fig:model}
+\end{figure}
+
+\paragraph{Le titre comme identifiant.} Comme l'indique le sujet, le titre identifie un film.
+\code{addMovie} cherche donc un film du même titre : s'il n'existe pas, il est créé ; s'il existe,
+son année est mise à jour et un nouveau visionnage lui est ajouté. Nous avons interprété « son
+contenu est mis à jour » de cette façon parce que le modèle prévoit une association \code{1..*} entre
+\code{Movie} et \code{VisualisationInfo} : un même film peut avoir été vu plusieurs fois, et
+écraser le visionnage précédent ferait perdre de l'information.
+
+\paragraph{Recherche par année.} Le sujet demande les films \emph{vus} pendant une année donnée.
+\code{findMoviesByYear} filtre donc sur la date de visionnage et non sur l'année de sortie : un film est
+retenu dès qu'au moins un de ses visionnages a eu lieu pendant l'année demandée.
+
+\paragraph{Encapsulation.} Les seuls points d'écriture du modèle sont les méthodes de
+\code{MovieModel}. Le titre d'un \code{Movie} est immuable, \code{setYear} et
+\code{addVisualisationInfo} ont une visibilité de package, et \code{getVisualisationInfo} renvoie une
+liste non modifiable. \code{VisualisationInfo} est immuable et refuse une note en dehors de
+l'intervalle 0--10.
+
+\paragraph{Singleton et chargement du catalogue.} \code{MovieModelFactory} possède un constructeur
+privé et une instance statique créée au chargement de la classe ; \code{getModel()} renvoie toujours
+cette même instance, ce que vérifie un test unitaire. Le sujet suggère de remplir la liste de films
+dans un bloc \code{static} de \code{MovieModelImpl}. Nous avons préféré confier ce remplissage à la
+\emph{factory}, via \code{MovieCatalogLoader}, qui lit \code{movies.json} avec Gson. Le résultat est le
+même pour l'instance renvoyée par \code{getModel()}, mais un \code{new MovieModelImpl()} reste vide, ce
+qui rend les tests unitaires du modèle indépendants du catalogue.
+
+% ===========================================================================
+\section{Module \code{thrift}}\label{sec:thrift}
+% ===========================================================================
+
+\subsection{Structure}
+
+\begin{center}
+\begin{minipage}{0.92\linewidth}
+\dirtree{%
+.1 thrift.
+.2 src/main/thrift/movie.thrift\DTcomment{contrat IDL du service}.
+.2 src/main/java/mashup/thrift\DTcomment{implémentation du service et serveur}.
+.2 build/generated-sources/thrift\DTcomment{code généré à la compilation}.
+.3 mashup/thrift/generated\DTcomment{MovieService, MovieDto, ServiceMovieNotFoundException}.
+}
+\end{minipage}
+\end{center}
+
+Le code Java généré n'est pas versionné : une tâche Gradle (\code{generateThrift}) appelle le
+compilateur \code{thrift} avant chaque compilation et ajoute le répertoire généré aux sources du
+module. Le contrat reste ainsi la seule source de vérité.
+
+\subsection{Le contrat IDL}
+
+\begin{lstlisting}[language=thrift, caption={Fichier \code{movie.thrift}.}]
+namespace java mashup.thrift.generated
+
+struct MovieDto {
+  1: string title,
+  2: i16 year,
+  3: string visualisationDate,
+  4: i16 points
+}
+
+exception ServiceMovieNotFoundException {
+  1: string message
+}
+
+service MovieService {
+  void addMovie(1: MovieDto movie),
+  MovieDto findMovieByTitle(1: string title) throws (1: ServiceMovieNotFoundException notFound),
+  list<MovieDto> findMoviesByYear(1: i16 year)
+}
+\end{lstlisting}
+
+Thrift ne propose pas d'entiers non signés : les champs \code{unsigned short int} du sujet sont donc
+représentés par des \code{i16}, ce qui suffit largement pour une année ou une note. La date de
+visionnage circule sous forme de chaîne au format ISO \code{yyyy-MM-dd}, Thrift n'ayant pas de type
+date.
+
+\subsection{Conception}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[umlfont]
+  \node[box] (tex) at (0,5) {TException};
+  \node[cls] (snf) at (0,3.2) {\textbf{ServiceMovieNotFoundException}\nodepart{second}\mem{- message: String}
+    \nodepart{third}};
+  \node[cls] (ms) at (0,0) {\st{interface}\textbf{MovieService}
+    \nodepart{second}
+    \nodepart{third}\mem{+ addMovie(movie: MovieDto): void\\
+    + findMovieByTitle(title: String): MovieDto \{throws ServiceMovieNotFoundException\}\\
+    + findMoviesByYear(year: short): List<MovieDto>}};
+  \node[cls] (dto) at (8.2,0) {\textbf{MovieDto}
+    \nodepart{second}\mem{- title: String\\- year: short\\- visualisationDate: String\\- points: short}
+    \nodepart{third}};
+  \node[cls] (impl) at (0,-3.6) {\textbf{MovieServiceThriftImpl}
+    \nodepart{second}\mem{- movieModel: MovieModel}
+    \nodepart{third}\mem{- \stat{toDto(movie: Movie): MovieDto}}};
+  \node[cls] (srv) at (-5.6,-3.6) {\textbf{MovieServiceServer}
+    \nodepart{second}\mem{+ \stat{DEFAULT\_PORT: int = 9090}}
+    \nodepart{third}\mem{+ \stat{start(port: int): void}}};
+  \node[box] (mm) at (6.4,-3.6) {\st{interface}MovieModel\\{\tiny(module model)}};
+
+  \draw[inherit] (snf) -- (tex);
+  \draw[dep] (ms) -- node[lbl, right=2pt] {«throws»} (snf);
+  \draw[dep] (ms) -- node[lbl, above=1pt] {«uses»} (dto);
+  \draw[realize] (impl) -- (ms);
+  \draw[dep] (srv) -- node[lbl, above=1pt] {«creates»} (impl);
+  \draw[dep] (impl) -- (mm);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Diagramme de classes du module \code{thrift}. \code{MovieService}, \code{MovieDto} et
+\code{ServiceMovieNotFoundException} sont générés à partir de l'IDL.}
+\label{fig:thrift}
+\end{figure}
+
+\code{MovieServiceThriftImpl} joue le rôle d'adaptateur entre le contrat Thrift et le modèle. Le sujet
+insiste sur le fait que \code{MovieDto} et \code{Movie} sont incompatibles, et la conversion se fait
+donc dans les deux sens à cet endroit :
+\begin{itemize}
+  \item \code{addMovie} décompose le \code{MovieDto} reçu, convertit la date avec
+        \code{LocalDate.parse} et appelle \code{MovieModel.addMovie} ;
+  \item \code{findMovieByTitle} et \code{findMoviesByYear} convertissent chaque \code{Movie} en
+        \code{MovieDto}. Un \code{MovieDto} étant plat, il ne peut porter qu'un seul visionnage.
+        \code{findMovieByTitle} transmet le plus récent, qui est celui qui intéresse le service
+        virtuel ; \code{findMoviesByYear} transmet le plus récent \emph{de l'année demandée}, pour que
+        la date renvoyée soit cohérente avec la recherche ;
+  \item la \code{MovieNotFoundException} du modèle est traduite en
+        \code{ServiceMovieNotFoundException}, la seule exception métier que le contrat autorise.
+\end{itemize}
+
+L'implémentation reçoit le modèle par son constructeur. Le constructeur sans argument utilisé par le
+serveur passe \code{MovieModelFactory.getModel()}, tandis que les tests injectent un
+\code{MovieModelImpl} vide. \code{MovieServiceServer} démarre un \code{TSimpleServer} sur une socket
+TCP avec le protocole binaire, sur le port 9090 par défaut (modifiable par le premier argument).
+
+% ===========================================================================
+\section{Module \code{tmdb}}\label{sec:tmdb}
+% ===========================================================================
+
+\subsection{Structure}
+
+\begin{center}
+\begin{minipage}{0.92\linewidth}
+\dirtree{%
+.1 tmdb/src/main/java.
+.2 mashup/tmdb\DTcomment{interface du client, implémentation, factory, exceptions}.
+.3 dto\DTcomment{objets de transfert MovieInfoDto et CharacterDto}.
+}
+\end{minipage}
+\end{center}
+
+\subsection{Conception}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[umlfont]
+  \node[box] (ex) at (0,4.6) {Exception};
+  \node[cls] (nf) at (0,3) {\textbf{MovieInfoNotFoundException}\nodepart{second}
+    \nodepart{third}};
+  \node[box] (rex) at (-5.7,-1.6) {RuntimeException};
+  \node[cls] (ce) at (-5.7,-3.6) {\textbf{TMDbClientException}\nodepart{second}
+    \nodepart{third}};
+  \node[cls] (mic) at (0,0.4) {\st{interface}\textbf{MovieInformationClient}
+    \nodepart{second}
+    \nodepart{third}\mem{+ findMovieInformation(title: String): MovieInfoDto\\
+    \hspace{6mm}\{throws MovieInfoNotFoundException\}}};
+  \node[cls] (dto) at (6.6,0.4) {\textbf{MovieInfoDto}
+    \nodepart{second}\mem{- title: String\\- genres: List<String>\\- posterUrl: URL\\- year: int}
+    \nodepart{third}\mem{+ getTitle(): String\\+ getGenres(): List<String>\\+ getPosterUrl(): URL\\+ getYear(): int\\+ getCharacters(): List<CharacterDto>}};
+  \node[cls] (cdto) at (12.6,0.4) {\textbf{CharacterDto}
+    \nodepart{second}\mem{- characterName: String\\- actorName: String\\- imageUrl: URL\\- birthday: String\\- deathday: String\\- placeOfBirth: String}
+    \nodepart{third}\mem{+ get...() (un accesseur par attribut)}};
+  \node[cls] (impl) at (0,-3.6) {\textbf{TMDbClientImpl}
+    \nodepart{second}\mem{- apiKey: String\\- httpClient: HttpClient}
+    \nodepart{third}\mem{- searchMovieId(title: String): int}};
+  \node[cls] (fac) at (6.6,-3.6) {\st{singleton}\textbf{MovieInformationClientFactory}
+    \nodepart{second}\mem{- client: MovieInformationClient}
+    \nodepart{third}\mem{+ \stat{getClient(): MovieInformationClient}}};
+
+  \draw[inherit] (nf) -- (ex);
+  \draw[inherit] (ce) -- (rex);
+  \draw[dep] (mic) -- node[lbl, right=2pt] {«throws»} (nf);
+  \draw[dep] (impl) -- node[lbl, above=1pt] {«throws»} (ce);
+  \draw[dep] (mic) -- node[lbl, above=1pt] {«uses»} (dto);
+  \draw[assoc] (dto) -- node[lbl, above=1pt] {characters} node[lbl, below=1pt, pos=0.85] {*} (cdto);
+  \draw[realize] (impl) -- (mic);
+  \draw[dep] (fac) -- node[lbl, above=1pt] {«creates»} (impl);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Diagramme de classes du module \code{tmdb}.}
+\label{fig:tmdb}
+\end{figure}
+
+La structure suit la figure~3 du sujet. Nous nous en sommes écartés sur quelques points de détail,
+pour respecter les conventions de nommage Java : l'attribut \code{genre} est devenu \code{genres}
+puisqu'il s'agit d'une liste, \code{poster\_path} est devenu \code{posterUrl} puisqu'il contient l'URL
+complète de l'affiche et non le chemin renvoyé par TMDb, et l'année est un \code{int}.
+
+\paragraph{Construction de la fiche.} \code{TMDbClientImpl} utilise le \code{HttpClient} de Java 11 et
+Gson. La recherche (\code{/search/movie}) est synchrone, puisque toutes les requêtes suivantes ont
+besoin de l'identifiant du film ; on retient le premier résultat. Les détails (\code{/movie/\{id\}}) et
+le casting (\code{/movie/\{id\}/credits}) sont ensuite demandés en parallèle avec \code{sendAsync}.
+Pour chaque membre du casting, une requête \code{/person/\{id\}} fournit la date de naissance, la date
+de décès et le lieu de naissance. Ces requêtes sont envoyées en parallèle par lots de vingt
+(\code{MAX\_PARALLEL\_REQUESTS}) : un film comme \emph{The Matrix} compte plusieurs dizaines d'acteurs,
+et les demander un par un rendrait la réponse lente, tandis que tout envoyer d'un coup risquerait de
+dépasser la limite de débit de l'API. Les réponses JSON sont lues dans de petites classes privées qui ne
+contiennent que les champs utiles, puis converties en DTO. Les URL des images sont reconstruites en
+préfixant les chemins renvoyés par TMDb avec \code{https://image.tmdb.org/t/p/w500}.
+
+\paragraph{Deux familles d'erreurs.} Nous distinguons l'absence de résultat, qui est un cas métier
+normal, d'une panne technique. La première est signalée par \code{MovieInfoNotFoundException},
+exception vérifiée imposée par le sujet. La seconde (erreur réseau, code HTTP inattendu, URL
+malformée) est signalée par \code{TMDbClientException}, exception non vérifiée. Les erreurs survenues
+dans un appel asynchrone arrivent enveloppées dans une \code{CompletionException} ; le client les
+déballe pour que l'appelant ne voie que \code{TMDbClientException}. Le service virtuel peut ainsi
+traduire chacune vers un code HTTP différent.
+
+\paragraph{Singleton et clé d'API.} \code{MovieInformationClientFactory} possède une instance unique,
+créée au chargement de la classe, qui détient le client ; \code{getClient()} renvoie donc toujours le
+même objet, quelle que soit l'implémentation concrète. La clé d'API est lue dans la variable
+d'environnement \code{TMDB\_API\_KEY} pour ne jamais apparaître dans le dépôt. Si elle est absente, la
+construction du client échoue immédiatement avec un message explicite plutôt qu'au premier appel.
+
+Enfin, les DTO redéfinissent \code{equals} et \code{hashCode} en comparant les URL sous forme de chaînes :
+\code{java.net.URL.equals} peut déclencher une résolution DNS, ce qui n'est pas acceptable pour une
+simple comparaison d'objets.
+
+% ===========================================================================
+\section{Module \code{virtual}}\label{sec:virtual}
+% ===========================================================================
+
+\subsection{Structure}
+
+\begin{center}
+\begin{minipage}{0.92\linewidth}
+\dirtree{%
+.1 virtual/src/main.
+.2 java/mashup/virtual\DTcomment{point d'entrée Spring Boot}.
+.3 web\DTcomment{contrôleur REST et traduction des exceptions en codes HTTP}.
+.3 service\DTcomment{interface du service, façade, hiérarchie d'exceptions}.
+.3 thrift\DTcomment{client du service Thrift}.
+.3 dto\DTcomment{VirtualServiceMovieDTO}.
+.3 config\DTcomment{déclaration des beans Spring}.
+.2 resources/application.properties\DTcomment{port HTTP, hôte et port du service Thrift}.
+}
+\end{minipage}
+\end{center}
+
+Le découpage suit les couches du service : \code{web} ne connaît que \code{service}, \code{service} ne
+connaît que des interfaces (\code{ThriftMovieClient} et \code{MovieInformationClient}), et seul
+\code{config} sait quelles implémentations utiliser.
+
+\subsection{Conception}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[umlfont]
+  \node[cls] (ctl) at (0,0) {\textbf{VirtualMoviesInformationController}
+    \nodepart{second}
+    \nodepart{third}\mem{+ findMovieInformation(title: String): VirtualServiceMovieDTO\\
+    \hspace{6mm}\{GET /movies?title=...\}}};
+  \node[cls] (vms) at (0,-3) {\st{interface}\textbf{VirtualMoviesInformationService}
+    \nodepart{second}
+    \nodepart{third}\mem{+ findMovieInformation(title: String): VirtualServiceMovieDTO}};
+  \node[cls] (impl) at (0,-6) {\textbf{VirtualMoviesInformationServiceImpl}
+    \nodepart{second}\mem{- thriftMovieClient: ThriftMovieClient\\- movieInformationClient: MovieInformationClient}
+    \nodepart{third}};
+  \node[cls] (tmc) at (-6,-9.2) {\st{interface}\textbf{ThriftMovieClient}
+    \nodepart{second}
+    \nodepart{third}\mem{+ findMovieByTitle(title: String): MovieDto\\
+    \hspace{6mm}\{throws ServiceMovieNotFoundException\}}};
+  \node[cls] (tmci) at (-6,-12.2) {\textbf{ThriftMovieClientImpl}
+    \nodepart{second}\mem{- host: String\\- port: int}
+    \nodepart{third}};
+  \node[box] (mic) at (1.4,-9.2) {\st{interface}MovieInformationClient\\{\tiny(module tmdb)}};
+  \node[box] (mdto) at (-6,-14.4) {MovieDto\\{\tiny(module thrift)}};
+  \node[cls] (midto) at (8,-3) {\textbf{MovieInfoDto}\\{\tiny(module tmdb)}
+    \nodepart{second}\mem{- title: String\\- genres: List<String>\\- posterUrl: URL\\- year: int\\- characters: List<CharacterDto>}
+    \nodepart{third}};
+  \node[cls] (vdto) at (8,-7.4) {\textbf{VirtualServiceMovieDTO}
+    \nodepart{second}\mem{- visualisationDate: String\\- points: int}
+    \nodepart{third}\mem{+ getVisualisationDate(): String\\+ getPoints(): int}};
+  \node[cls] (cfg) at (7,-12.2) {\st{configuration}\textbf{VirtualServiceConfiguration}
+    \nodepart{second}
+    \nodepart{third}\mem{+ movieInformationClient(): MovieInformationClient\\
+    + thriftMovieClient(host, port): ThriftMovieClient\\
+    + virtualMoviesInformationService(...): VirtualMoviesInformationService}};
+  \node[box] (fac) at (7,-15) {\st{singleton}MovieInformationClientFactory\\{\tiny(module tmdb)}};
+
+  \draw[dep] (ctl) -- (vms);
+  \draw[realize] (impl) -- (vms);
+  \draw[dep] (impl.south west) ++(0.6,0) |- (tmc.north);
+  \draw[dep] (impl.south) ++(1.4,0) -- (mic.north);
+  \draw[dep] (vms.east) -- node[lbl, above=1pt, pos=0.55] {«uses»} (vdto.north west);
+  \draw[inherit] (vdto) -- (midto);
+  \draw[realize] (tmci) -- (tmc);
+  \draw[dep] (tmc.south west) ++(0.3,0) -- ++(-0.7,0) |- (mdto.west);
+  \draw[dep] (cfg.north) ++(-1.6,0) |- node[lbl, above=1pt, pos=0.75] {«creates»} (impl.east);
+  \draw[dep] (cfg.west) -- node[lbl, above=1pt] {«creates»} (tmci.east);
+  \draw[dep] (cfg) -- node[lbl, right=2pt] {«uses»} (fac);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Diagramme de classes du module \code{virtual}.}
+\label{fig:virtual}
+\end{figure}
+
+\paragraph{La façade.} \code{VirtualMoviesInformationServiceImpl} implémente l'unique opération du
+service. Elle valide le titre, récupère le film auprès du service Thrift puis la fiche auprès de TMDb,
+et construit le DTO de réponse. Chaque appel vers une source est isolé dans une méthode privée qui
+traduit les exceptions de cette source en exceptions du service (voir plus bas). La façade ne fait
+aucun appel réseau elle-même.
+
+\paragraph{Le DTO de réponse.} Le sujet laisse la définition de \code{VirtualServiceMovieDTO} aux
+développeurs et valorise un usage pertinent de l'héritage. Nous l'avons fait hériter de
+\code{MovieInfoDto} : la réponse du service est une fiche TMDb à laquelle on ajoute la date de
+visionnage et la note de Walter. Le titre et l'année, présents dans les deux sources, ne figurent donc
+qu'une fois dans la réponse, et nous retenons les valeurs de TMDb, qui sont les valeurs de référence.
+Le constructeur prend un \code{MovieInfoDto} et les deux informations supplémentaires, ce qui rend
+la combinaison explicite.
+
+\paragraph{Le client Thrift.} \code{ThriftMovieClientImpl} ouvre une connexion TCP à chaque appel, crée
+le stub généré \code{MovieService.Client} et referme la connexion grâce à un
+\emph{try-with-resources}. Il laisse remonter \code{ServiceMovieNotFoundException}, qui est une réponse
+métier, et transforme toute autre \code{TException} en \code{ThriftServiceUnavailableException}.
+
+\paragraph{Configuration Spring.} Les classes métier n'ont aucune annotation Spring : seul le
+contrôleur et le gestionnaire d'exceptions en portent. Les objets sont assemblés par
+\code{VirtualServiceConfiguration}, qui déclare trois beans. Le client TMDb est obtenu par la
+\emph{factory} singleton du module \code{tmdb}, ce qui respecte le contrat de ce module, et le client
+Thrift est construit avec l'hôte et le port lus dans \code{application.properties}. La façade reçoit les
+deux clients par son constructeur.
+
+\subsection{Gestion des erreurs et codes HTTP}
+
+Toutes les erreurs du service dérivent de la classe abstraite \code{VirtualServiceException}
+(figure~\ref{fig:virtual-exc}). Chaque sous-classe correspond à une situation précise et à un code
+HTTP. La traduction est centralisée dans \code{VirtualServiceExceptionHandler}, annoté
+\code{@RestControllerAdvice}, qui renvoie un corps au format \emph{Problem Details} (RFC~9457) grâce à
+la classe \code{ProblemDetail} de Spring. Le même gestionnaire traite aussi l'absence du paramètre
+\code{title}, détectée par Spring avant même l'appel au contrôleur, afin que toutes les erreurs aient
+le même format.
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[umlfont]
+  \node[box] (rt) at (0,2) {RuntimeException};
+  \node[box] (vse) at (0,0.4) {\st{abstract}\textit{VirtualServiceException}};
+  \node[box] (e1) at (-6.3,-1.6) {InvalidTitleException\\{\tiny→ 400 Bad Request}};
+  \node[box] (e2) at (-2.1,-1.6) {VirtualMovieNotFoundException\\{\tiny→ 404 Not Found}};
+  \node[box] (e3) at (2.1,-1.6) {TMDbServiceException\\{\tiny→ 502 Bad Gateway}};
+  \node[box] (e4) at (6.3,-1.6) {ThriftServiceUnavailableException\\{\tiny→ 503 Service Unavailable}};
+  \draw[inherit] (vse) -- (rt);
+  \foreach \e in {e1,e2,e3,e4} { \draw[inherit] (\e.north) -- ++(0,0.4) -| (vse.south); }
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Hiérarchie des exceptions du service virtuel et codes HTTP associés.}
+\label{fig:virtual-exc}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l X c@{}}
+\toprule
+\textbf{Exception} & \textbf{Situation} & \textbf{Code} \\
+\midrule
+\code{InvalidTitleException} & Titre vide ou composé uniquement d'espaces & 400 \\
+\textit{(exception Spring)} & Paramètre \code{title} absent de la requête & 400 \\
+\code{VirtualMovieNotFoundException} & Film absent de la base de Walter, ou introuvable sur TMDb & 404 \\
+\code{TMDbServiceException} & L'API TMDb répond par une erreur ou est injoignable & 502 \\
+\code{ThriftServiceUnavailableException} & Le service Thrift ne répond pas & 503 \\
+\bottomrule
+\end{tabularx}
+\caption{Correspondance entre erreurs du service et codes HTTP.}
+\label{tab:http}
+\end{table}
+
+Ces choix suivent la sémantique des codes HTTP. Un titre vide est une erreur du client (400). Un film
+inconnu de l'une ou l'autre source signifie que la ressource demandée n'existe pas (404). Une erreur
+de TMDb vient d'un serveur amont que notre service utilise comme passerelle (502). Enfin, l'absence du
+service Thrift rend notre propre service temporairement indisponible (503). Nous avons vérifié ces
+quatre cas sur le service en fonctionnement ; par exemple, pour un film absent de la base :
+
+\begin{lstlisting}
+$ curl -i "http://localhost:8080/movies?title=Film%20Inconnu"
+HTTP/1.1 404
+Content-Type: application/problem+json
+
+{"type":"about:blank","title":"Not Found","status":404,
+ "detail":"Movie not found in the movie database: Film Inconnu","instance":"/movies"}
+\end{lstlisting}
+
+En cas de succès, la réponse (code 200) a la forme suivante (extrait, la liste des personnages étant
+tronquée) :
+
+\begin{lstlisting}
+{
+  "title": "The Matrix",
+  "genres": ["Action", "Science Fiction"],
+  "posterUrl": "https://image.tmdb.org/t/p/w500/aOIuZAjPaRIE6CMzbazvcHuHXDc.jpg",
+  "year": 1999,
+  "characters": [
+    { "characterName": "Neo", "actorName": "Keanu Reeves",
+      "imageUrl": "https://image.tmdb.org/t/p/w500/8RZLOyYGsoRe9p44q3xin9QkMHv.jpg",
+      "birthday": "1964-09-02", "deathday": null, "placeOfBirth": "Beirut, Lebanon" }
+  ],
+  "visualisationDate": "2025-06-06",
+  "points": 8
+}
+\end{lstlisting}
+
+% ===========================================================================
+\section{Module \code{client}}\label{sec:client}
+% ===========================================================================
+
+\subsection{Structure}
+
+\begin{center}
+\begin{minipage}{0.92\linewidth}
+\dirtree{%
+.1 client/src/main/java/mashup/client\DTcomment{point d'entrée MovieClientApplication}.
+.2 command\DTcomment{interface Command, CommandFactory, une classe par opération}.
+.2 gateway\DTcomment{interfaces de passerelle, implémentations REST et Thrift, factory}.
+.2 dto\DTcomment{DTO propres au client}.
+}
+\end{minipage}
+\end{center}
+
+\subsection{Conception}
+
+La figure~\ref{fig:client-global} a présenté les composants du client. La
+figure~\ref{fig:client-detail} précise les opérations des interfaces et le contenu des objets de
+transfert.
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[umlfont]
+  \node[cls] (cmd) at (0,0) {\st{interface}\textbf{Command}
+    \nodepart{second}
+    \nodepart{third}\mem{+ execute(out: PrintStream): boolean}};
+  \node[cls] (cf) at (-6,0) {\textbf{CommandFactory}
+    \nodepart{second}\mem{- movieInformationGateway: MovieInformationGateway\\- movieRegistrationGateway: MovieRegistrationGateway}
+    \nodepart{third}\mem{+ createCommand(args: String[]): Command\\
+    \hspace{6mm}\{throws InvalidCommandException\}}};
+  \node[cls] (mig) at (-4.2,-3.6) {\st{interface}\textbf{MovieInformationGateway}
+    \nodepart{second}
+    \nodepart{third}\mem{+ findMovieInformation(title: String): MovieInformationDto\\
+    \hspace{6mm}\{throws MovieInformationNotFoundException\}}};
+  \node[cls] (mrg) at (4.6,-3.6) {\st{interface}\textbf{MovieRegistrationGateway}
+    \nodepart{second}
+    \nodepart{third}\mem{+ addMovie(movie: WatchedMovieDto): void}};
+  \node[cls] (gf) at (5.4,0) {\st{singleton}\textbf{GatewayFactory}
+    \nodepart{second}
+    \nodepart{third}\mem{+ \stat{getMovieInformationGateway(): MovieInformationGateway}\\
+    + \stat{getMovieRegistrationGateway(): MovieRegistrationGateway}}};
+  \node[cls] (midto) at (-4.2,-7.4) {\st{record}\textbf{MovieInformationDto}
+    \nodepart{second}\mem{title: String\\year: int\\genres: List<String>\\posterUrl: String\\visualisationDate: String\\points: int\\characters: List<CharacterInformationDto>}
+    \nodepart{third}};
+  \node[cls] (cidto) at (2.4,-7.4) {\st{record}\textbf{CharacterInformationDto}
+    \nodepart{second}\mem{characterName: String\\actorName: String\\imageUrl: String\\birthday: String\\deathday: String\\placeOfBirth: String}
+    \nodepart{third}};
+  \node[cls] (wdto) at (7.6,-7.4) {\st{record}\textbf{WatchedMovieDto}
+    \nodepart{second}\mem{title: String\\year: short\\visualisationDate: String\\points: short}
+    \nodepart{third}};
+
+  \draw[dep] (cf) -- node[lbl, above=1pt] {«creates»} (cmd);
+  \draw[dep] (cf.south) ++(1.8,0) -- (mig.north);
+  \draw[dep] (cf.south east) -- (mrg.north west);
+  \draw[dep] (gf.south) -- node[lbl, right=2pt] {«creates»} (mrg.north -| gf.south);
+  \draw[dep] (mig) -- node[lbl, right=2pt] {«uses»} (midto);
+  \draw[dep] (mrg.south) ++(2,0) -- node[lbl, right=2pt] {«uses»} (wdto.north);
+  \draw[assoc] (midto) -- node[lbl, above=1pt] {characters} node[lbl, below=1pt, pos=0.85] {*} (cidto);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Interfaces et objets de transfert du client.}
+\label{fig:client-detail}
+\end{figure}
+
+\paragraph{Les commandes.} \code{CommandFactory} reconnaît deux commandes :
+\code{find <titre>} et \code{add <titre> <année> <date> <note>}. Elle valide les arguments avant de
+créer la commande : nombre d'arguments, année positive, date au format \code{yyyy-MM-dd}, note entre 0
+et 10. Une entrée incorrecte produit une \code{InvalidCommandException}, sans qu'aucun appel réseau
+ne soit effectué. \code{FindMovieInformationCommand} affiche la fiche du film et la liste des
+personnages ; \code{AddMovieCommand} affiche une confirmation. Les commandes écrivent dans le
+\code{PrintStream} qu'on leur passe, ce qui permet de tester leur affichage.
+
+\paragraph{Les passerelles.} \code{RestMovieInformationGateway} interroge \code{GET /movies?title=...}
+avec le \code{HttpClient} de Java et désérialise la réponse JSON avec Gson. Un code 404 devient une
+\code{MovieInformationNotFoundException}, dont le message reprend le champ \code{detail} renvoyé par le
+service ; tout autre code d'erreur devient une \code{GatewayException}.
+\code{ThriftMovieRegistrationGateway} convertit le \code{WatchedMovieDto} en \code{MovieDto} Thrift et
+appelle \code{addMovie} sur le service Thrift.
+
+\paragraph{Des DTO propres au client.} Le client ne réutilise ni \code{MovieInfoDto} ni
+\code{VirtualServiceMovieDTO} : il ne dépend que du format JSON de la réponse, décrit par ses propres
+\emph{records}. Une évolution interne du service virtuel n'impose donc pas de recompiler le client tant
+que le format JSON reste le même. Seule la passerelle Thrift dépend du code généré du module
+\code{thrift}, ce qui est inévitable pour appeler ce service.
+
+\paragraph{Codes de sortie.} \code{execute} renvoie un booléen qui indique si l'opération a abouti.
+Le programme se termine avec le code 0 en cas de succès, 2 en cas d'erreur d'utilisation (le message
+d'aide est alors affiché) et 1 lorsque le film est introuvable ou qu'un service est injoignable ou
+répond par une erreur. Un script peut donc tester le résultat d'une commande. Voici quelques exécutions réelles :
+
+\begin{lstlisting}
+$ client add "Dune" 2021 2026-10-01 8
+Movie added: Dune (2021), watched on 2026-10-01, score 8/10
+
+$ client add "Dune" 2021 01/10/2026 8
+Invalid date (expected yyyy-MM-dd): 01/10/2026
+Usage:
+  find <title>
+  add <title> <year> <visualisationDate yyyy-MM-dd> <points 0-10>
+
+$ client find "Film Inconnu"; echo "code de sortie : $?"
+Movie not found in the movie database: Film Inconnu
+code de sortie : 1
+
+$ client find "Dune"          # service virtuel arrêté
+Virtual movie service unreachable at http://localhost:8080
+\end{lstlisting}
+
+% ===========================================================================
+\section{Norme de codage, organisation et tests}\label{sec:qualite}
+% ===========================================================================
+
+\subsection{Norme de codage}
+
+Nous avons suivi les conventions Java usuelles, appliquées de la même façon dans tous les modules :
+\begin{itemize}
+  \item noms de classes en \emph{UpperCamelCase}, méthodes et attributs en \emph{lowerCamelCase},
+        constantes en majuscules séparées par des soulignés ;
+  \item noms explicites et en anglais ; les interfaces portent le nom du concept
+        (\code{MovieModel}, \code{ThriftMovieClient}) et leurs implémentations le suffixe \code{Impl} ou le
+        nom de la technologie (\code{RestMovieInformationGateway}) ;
+  \item suffixe \code{Dto} pour les objets de transfert, \code{Exception} pour les exceptions,
+        \code{Factory} pour les fabriques ;
+  \item un package racine par module (\code{mashup.model}, \code{mashup.thrift}, \code{mashup.tmdb},
+        \code{mashup.virtual}, \code{mashup.client}), avec des sous-packages par responsabilité ;
+  \item attributs privés et \code{final} chaque fois que possible, injection par constructeur,
+        pas de valeur de configuration écrite en dur dans le code métier ;
+  \item indentation de quatre espaces et imports explicites.
+\end{itemize}
+
+\subsection{Organisation du dépôt}
+
+Le dépôt contient un seul build Gradle dont \code{settings.gradle} déclare les cinq sous-projets.
+Chaque membre a travaillé sur une branche dédiée (\code{ghilas/thrift}, \code{anas/tmdb},
+\code{kamelia/virtual-client}) fusionnée dans \code{main} par une \emph{pull request}. Chaque module
+possède un \code{README.md} qui décrit son contenu.
+
+\subsection{Tests}
+
+Chaque module est accompagné de tests JUnit~5, exécutés par \code{./gradlew build}. Ils n'ont besoin
+d'aucun service démarré ni d'accès réseau : les dépendances sont remplacées par des doublures
+écrites à la main, ce que permet l'injection par constructeur.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l c X@{}}
+\toprule
+\textbf{Module} & \textbf{Tests} & \textbf{Ce qui est vérifié} \\
+\midrule
+\code{model}   & 6 & ajout, recherche, mise à jour d'un film existant, recherche sur l'année de visionnage, unicité du singleton, chargement du catalogue \\
+\code{thrift}  & 5 & conversion \code{Movie}/\code{MovieDto}, visionnage le plus récent, recherche par année et visionnage de l'année, traduction de l'exception \\
+\code{tmdb}    & 2 & refus d'une clé absente ; test d'intégration contre l'API réelle, exécuté seulement si \code{TMDB\_API\_KEY} est définie \\
+\code{virtual} & 11 & combinaison des deux sources, cas d'erreur de la façade, et correspondance des codes HTTP via \code{MockMvc} \\
+\code{client}  & 4 & création et exécution des commandes, affichage, échec signalé quand le film est introuvable, refus des entrées invalides \\
+\bottomrule
+\end{tabularx}
+\caption{Tests automatisés (28 tests au total).}
+\label{tab:tests}
+\end{table}
+
+% ===========================================================================
+\section{Compilation et installation}\label{sec:install}
+% ===========================================================================
+
+\subsection{Prérequis}
+
+\begin{itemize}
+  \item JDK 21 ;
+  \item le compilateur Apache Thrift \textbf{0.19.0} accessible dans le \code{PATH} sous le nom
+        \code{thrift} (vérifier avec \code{thrift -{}-version}). Il est indispensable à la compilation, car le
+        code Java du service est généré à partir de l'IDL ;
+  \item une clé d'API TMDb (gratuite, à créer sur \url{https://www.themoviedb.org}) ;
+  \item un accès à Internet pour le service virtuel, et pour Gradle lors de la première compilation.
+\end{itemize}
+
+Gradle n'a pas besoin d'être installé : le dépôt fournit le \emph{wrapper} \code{gradlew}.
+
+\subsection{Compilation}
+
+\begin{lstlisting}[language=bash]
+git clone https://github.com/Ghilas-Sab/Movie_Service_Mashup.git
+cd Movie_Service_Mashup
+./gradlew build
+\end{lstlisting}
+
+Cette commande génère le code Thrift, compile les cinq modules et exécute les tests.
+
+\subsection{Lancement}
+
+Les trois processus se lancent dans trois terminaux, dans l'ordre suivant :
+
+\begin{lstlisting}[language=bash]
+# Terminal 1 : service Thrift (port 9090)
+./gradlew :thrift:run
+
+# Terminal 2 : service virtuel (port 8080)
+export TMDB_API_KEY=<votre_cle>
+./gradlew :virtual:bootRun
+
+# Terminal 3 : client
+./gradlew -q :client:run --args="find 'The Matrix'"
+./gradlew -q :client:run --args="add 'Dune' 2021 2026-10-01 8"
+\end{lstlisting}
+
+Le service virtuel peut aussi être interrogé directement, et le client peut être installé pour
+éviter de passer par Gradle à chaque appel :
+
+\begin{lstlisting}[language=bash]
+curl "http://localhost:8080/movies?title=The%20Matrix"
+
+./gradlew :client:installDist
+client/build/install/client/bin/client find "The Matrix"
+\end{lstlisting}
+
+\subsection{Configuration}
+
+Les valeurs par défaut conviennent lorsque tout tourne sur la même machine. Elles peuvent être
+modifiées ainsi :
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+\textbf{Composant} & \textbf{Paramètre} & \textbf{Rôle (valeur par défaut)} \\
+\midrule
+\code{thrift}  & premier argument du programme & port d'écoute (9090) \\
+\code{virtual} & \code{TMDB\_API\_KEY} (variable d'env.) & clé d'API TMDb (obligatoire) \\
+\code{virtual} & \code{server.port} & port HTTP (8080) \\
+\code{virtual} & \code{thrift.host}, \code{thrift.port} & adresse du service Thrift (\code{localhost}, 9090) \\
+\code{client}  & \code{VIRTUAL\_SERVICE\_URL} & URL du service virtuel (\code{http://localhost:8080}) \\
+\code{client}  & \code{THRIFT\_HOST}, \code{THRIFT\_PORT} & adresse du service Thrift (\code{localhost}, 9090) \\
+\bottomrule
+\end{tabularx}
+\caption{Paramètres de configuration.}
+\end{table}
+
+Les propriétés du service virtuel se trouvent dans le fichier
+\code{application.properties} du module (\code{virtual/src/main/resources}). Elles peuvent aussi être
+passées en ligne de commande :
+
+\begin{lstlisting}[language=bash]
+./gradlew :virtual:bootRun --args="--thrift.port=9191"
+\end{lstlisting}
+
+% ===========================================================================
+\section{Problèmes connus}\label{sec:problemes}
+% ===========================================================================
+
+\begin{enumerate}
+  \item \textbf{Correspondance entre les deux sources.} La recherche dans le modèle est exacte et
+        sensible à la casse, alors que TMDb fait une recherche approximative dont nous retenons le
+        premier résultat. Pour un titre ambigu (remake, homonyme), la fiche TMDb peut donc ne pas
+        correspondre au film vu par Walter.
+  \item \textbf{Un seul visionnage transmis.} \code{MovieDto} ne contient qu'un visionnage par film :
+        les visionnages plus anciens restent dans le modèle mais ne sont pas accessibles par le
+        service.
+  \item \textbf{Persistance.} La base est en mémoire : les films ajoutés sont perdus à l'arrêt du
+        service Thrift, qui repart du catalogue initial.
+  \item \textbf{Notes arrondies.} Les notes décimales du catalogue fourni sont arrondies à l'entier
+        le plus proche, le modèle stockant la note sous forme d'entier court.
+  \item \textbf{Clé TMDb obligatoire.} Le service virtuel refuse de démarrer si
+        \code{TMDB\_API\_KEY} n'est pas définie, même pour les requêtes qui échoueraient avant
+        d'appeler TMDb.
+  \item \textbf{Temps de réponse.} Même en parallèle, la fiche d'un film demande une requête par
+        acteur ; pour un très grand casting, la réponse peut prendre une à deux secondes.
+  \item \textbf{Serveur Thrift mono-requête.} \code{TSimpleServer} traite une seule connexion à la
+        fois, ce qui suffit pour notre usage mais ne supporterait pas une charge importante.
+  \item \textbf{Test d'intégration TMDb.} Ce test est ignoré lorsque la clé d'API n'est pas
+        définie ; il n'est donc pas exécuté dans un environnement sans clé.
+\end{enumerate}
+
+% ===========================================================================
+\section{Conclusion}
+% ===========================================================================
+
+Les cinq exercices du sujet sont réalisés et le projet se compile avec une seule commande Gradle.
+L'essentiel du travail de conception a porté sur la séparation des responsabilités : chaque source de
+données est cachée derrière une interface, les objets de transfert de chaque couche restent distincts
+des entités du modèle, et les erreurs suivent un chemin clair depuis leur origine jusqu'au code HTTP
+renvoyé au client.
+
+Ce découpage nous a aussi servi pour le travail en équipe. Une fois les interfaces fixées, chacun a pu
+développer et tester son module indépendamment, et l'intégration finale s'est limitée à câbler les
+implémentations dans la configuration Spring et dans les \emph{factories}. Les principales pistes
+d'amélioration découlent de la section précédente : rendre la base persistante, rapprocher les deux
+sources par l'année de sortie en plus du titre, et exposer l'historique complet des visionnages.
+
+\end{document}

@@ -15,6 +15,7 @@ import mashup.client.gateway.MovieInformationGateway;
 import mashup.client.gateway.MovieInformationNotFoundException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -43,8 +44,11 @@ class CommandFactoryTest {
     }
 
     @Test
-    void findCommandPrintsNotFoundMessage() throws InvalidCommandException {
+    void findCommandPrintsNotFoundMessageAndReportsFailure() throws InvalidCommandException {
         assertTrue(run("find", "Unknown").contains("Movie not found: Unknown"));
+
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        assertFalse(commandFactory.createCommand(new String[] {"find", "Unknown"}).execute(new PrintStream(buffer)));
     }
 
     @Test

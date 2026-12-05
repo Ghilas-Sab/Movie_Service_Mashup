@@ -1,16 +1,14 @@
-# tmdb
+# tmdb — Exercice 3
 
-**Exercice 3** — **Propriétaire : Anas**
+Client de l'API REST TheMovieDB.
 
-Client REST vers l'API publique TheMovieDB (TMDb). Aucune dépendance aux autres modules du projet.
+- `MovieInformationClient` : `findMovieInformation(title): MovieInfoDto`
+- `TMDbClientImpl` : recherche du film, détails et casting en parallèle, puis biographie de chaque
+  acteur (en parallèle, par lots de 20)
+- `MovieInformationClientFactory` : singleton, `getClient()`
+- `dto` : `MovieInfoDto`, `CharacterDto`
+- `MovieInfoNotFoundException` (film introuvable), `TMDbClientException` (erreur technique)
 
-À implémenter (voir Figure 3 du sujet) :
-- `MovieInformationClient` (interface) : `findMovieInformation(title): MovieInfoDto`
-  (combine recherche film → détails → casting → bio acteur)
-- `TMDbClientImpl` : implémentation concrète
-- `MovieInformationClientFactory` (singleton) : `getClient()`
-- `MovieInfoDto` (titre, genres, poster_path, year, liste de `CharacterDto`)
-- `CharacterDto` (characterName, imgUrl, actorName, birthday, deathday, placeOfBirth)
-- `MovieInfoNotFoundException`
+La clé d'API est lue dans la variable d'environnement `TMDB_API_KEY`.
 
-Dépend de : aucun module interne (appelle l'API TMDb externe)
+Dépend de : aucun module.

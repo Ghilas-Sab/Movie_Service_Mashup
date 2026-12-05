@@ -16,9 +16,10 @@ public class AddMovieCommand implements Command {
     }
 
     @Override
-    public void execute(PrintStream out) {
+    public boolean execute(PrintStream out) {
         movieRegistrationGateway.addMovie(movie);
         out.println("Movie added: " + movie.title() + " (" + movie.year() + "), watched on "
                 + movie.visualisationDate() + ", score " + movie.points() + "/10");
+        return true;
     }
 }

@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 import org.apache.thrift.TException;
 
@@ -37,7 +38,8 @@ public class MovieServiceThriftImpl implements MovieService.Iface {
     @Override
     public MovieDto findMovieByTitle(String title) throws ServiceMovieNotFoundException, TException {
         try {
-            return toDto(movieModel.findMovieByTitle(title));
+            Movie movie = movieModel.findMovieByTitle(title);
+            return toDto(movie, latestVisualisation(movie, info -> true));
         } catch (MovieNotFoundException e) {
             throw new ServiceMovieNotFoundException(e.getMessage());
         }
@@ -47,19 +49,20 @@ public class MovieServiceThriftImpl implements MovieService.Iface {
     public List<MovieDto> findMoviesByYear(short year) throws TException {
         List<MovieDto> result = new ArrayList<>();
         for (Movie movie : movieModel.findMoviesByYear(year)) {
-            result.add(toDto(movie));
+            result.add(toDto(movie, latestVisualisation(movie,
+                    info -> info.getVisualisationDate().getYear() == year)));
         }
         return result;
     }
 
-    private static MovieDto toDto(Movie movie) {
-        VisualisationInfo latest = latestVisualisation(movie);
+    private static MovieDto toDto(Movie movie, VisualisationInfo visualisation) {
         return new MovieDto(movie.getTitle(), movie.getYear(),
-                latest.getVisualisationDate().toString(), latest.getPunctuation());
+                visualisation.getVisualisationDate().toString(), visualisation.getPunctuation());
     }
 
-    private static VisualisationInfo latestVisualisation(Movie movie) {
+    private static VisualisationInfo latestVisualisation(Movie movie, Predicate<VisualisationInfo> filter) {
         return movie.getVisualisationInfo().stream()
+                .filter(filter)
                 .max(Comparator.comparing(VisualisationInfo::getVisualisationDate))
                 .orElseThrow(() -> new IllegalStateException("Movie without visualisation info: " + movie.getTitle()));
     }

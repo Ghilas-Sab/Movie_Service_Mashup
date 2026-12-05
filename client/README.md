@@ -1,6 +1,4 @@
-# client
-
-**Exercice 5** — **Propriétaire : Kamlia**
+# client — Exercice 5
 
 Client en ligne de commande.
 
@@ -22,6 +20,10 @@ Client en ligne de commande.
   (`MovieInformationGateway` en REST, `MovieRegistrationGateway` en Thrift) et `GatewayFactory`
   (singleton)
 - `mashup.client.dto` : DTOs propres au client, indépendants de ceux des autres modules
+
+## Codes de sortie
+
+`0` succès, `1` film introuvable ou service en erreur, `2` commande invalide.
 
 ## Configuration
 

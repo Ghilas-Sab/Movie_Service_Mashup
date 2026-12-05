@@ -54,15 +54,27 @@ class MovieServiceThriftImplTest {
     }
 
     @Test
-    void findMoviesByYearReturnsOnlyMatchingMovies() throws Exception {
+    void findMoviesByYearReturnsMoviesSeenDuringThatYear() throws Exception {
         service.addMovie(new MovieDto("The Matrix", (short) 1999, "2024-03-10", (short) 9));
-        service.addMovie(new MovieDto("Fight Club", (short) 1999, "2024-04-01", (short) 8));
+        service.addMovie(new MovieDto("Fight Club", (short) 1999, "2023-04-01", (short) 8));
         service.addMovie(new MovieDto("Inception", (short) 2010, "2024-05-01", (short) 9));
 
-        List<MovieDto> movies = service.findMoviesByYear((short) 1999);
+        List<MovieDto> movies = service.findMoviesByYear((short) 2024);
 
         assertEquals(2, movies.size());
         assertTrue(movies.stream().anyMatch(movie -> movie.getTitle().equals("The Matrix")));
-        assertTrue(movies.stream().anyMatch(movie -> movie.getTitle().equals("Fight Club")));
+        assertTrue(movies.stream().anyMatch(movie -> movie.getTitle().equals("Inception")));
+    }
+
+    @Test
+    void findMoviesByYearReturnsTheVisualisationOfThatYear() throws Exception {
+        service.addMovie(new MovieDto("The Matrix", (short) 1999, "2024-03-10", (short) 9));
+        service.addMovie(new MovieDto("The Matrix", (short) 1999, "2025-01-05", (short) 7));
+
+        List<MovieDto> movies = service.findMoviesByYear((short) 2024);
+
+        assertEquals(1, movies.size());
+        assertEquals("2024-03-10", movies.get(0).getVisualisationDate());
+        assertEquals(9, movies.get(0).getPoints());
     }
 }

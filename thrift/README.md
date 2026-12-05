@@ -1,13 +1,14 @@
-# thrift
-
-**Exercice 2** — **Propriétaire : Ghilas**
+# thrift — Exercice 2
 
 Service Apache Thrift qui expose les opérations du module `model`.
 
-À implémenter (voir Figure 2 du sujet) :
-- `MovieService` (interface Thrift) : `addMovie`, `findMovieByTitle`, `findMoviesByYear`
-- `MovieServiceThriftImpl` : délègue au `MovieModel` du module `model`
-- `MovieDto` (attention : distinct de `Movie`, volontairement incompatibles)
-- `ServiceMovieNotFoundException`
+- `src/main/thrift/movie.thrift` : contrat (`MovieService`, `MovieDto`, `ServiceMovieNotFoundException`).
+  Le code Java est généré à la compilation par la tâche Gradle `generateThrift`.
+- `MovieServiceThriftImpl` : adapte le contrat Thrift au `MovieModel` (conversion `Movie` ↔ `MovieDto`)
+- `MovieServiceServer` : serveur, port 9090 par défaut
 
-Dépend de : `model`
+```bash
+./gradlew :thrift:run
+```
+
+Dépend de : `model`.

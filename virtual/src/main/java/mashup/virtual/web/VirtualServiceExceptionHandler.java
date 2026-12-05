@@ -2,6 +2,7 @@ package mashup.virtual.web;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -12,6 +13,12 @@ import mashup.virtual.service.VirtualMovieNotFoundException;
 
 @RestControllerAdvice
 public class VirtualServiceExceptionHandler {
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ProblemDetail handleMissingParameter(MissingServletRequestParameterException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                "Missing request parameter: " + e.getParameterName());
+    }
 
     @ExceptionHandler(InvalidTitleException.class)
     public ProblemDetail handleInvalidTitle(InvalidTitleException e) {

@@ -47,15 +47,17 @@ class MovieModelImplTest {
     }
 
     @Test
-    void findMoviesByYearReturnsOnlyMatchingMovies() {
+    void findMoviesByYearReturnsMoviesSeenDuringThatYear() {
         model.addMovie("The Matrix", (short) 1999, LocalDate.of(2024, 3, 10), (short) 9);
-        model.addMovie("Fight Club", (short) 1999, LocalDate.of(2024, 4, 1), (short) 8);
-        model.addMovie("Inception", (short) 2010, LocalDate.of(2024, 5, 1), (short) 9);
+        model.addMovie("Fight Club", (short) 1999, LocalDate.of(2023, 4, 1), (short) 8);
+        model.addMovie("Fight Club", (short) 1999, LocalDate.of(2024, 12, 31), (short) 8);
+        model.addMovie("Inception", (short) 2010, LocalDate.of(2025, 5, 1), (short) 9);
 
-        List<Movie> movies = model.findMoviesByYear((short) 1999);
+        List<Movie> movies = model.findMoviesByYear((short) 2024);
 
         assertEquals(2, movies.size());
         assertTrue(movies.stream().anyMatch(movie -> movie.getTitle().equals("The Matrix")));
         assertTrue(movies.stream().anyMatch(movie -> movie.getTitle().equals("Fight Club")));
+        assertTrue(model.findMoviesByYear((short) 1999).isEmpty());
     }
 }

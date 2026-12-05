@@ -1,55 +1,75 @@
 # Movie Service Mashup
 
-Projet d'architecture logicielle : exposer une base de films personnelle (Walter White) via plusieurs
-couches de services (modèle → Thrift → TMDb → REST Spring Boot) et un client en ligne de commande.
+Projet d'architecture logicielle (Java 21, Gradle multi-projet).
 
-Sujet complet : voir l'énoncé fourni (PDF "Project: Movie Service Mashup", deadline **18/12/2026**).
+La base de films personnelle de Walter White est exposée par un service **Thrift**, puis croisée avec
+l'API **TMDb** dans un service **REST Spring Boot**. Un **client en ligne de commande** permet de
+consulter la fiche d'un film et d'ajouter un film vu.
 
-## Architecture générale
+📄 **Rapport : [`rapport.pdf`](rapport.pdf)** (source LaTeX dans [`docs/rapport/`](docs/rapport/))
+
+## Architecture
 
 ```
-client → VirtualMoviesInformationService → ThriftMovieService → model
-                                          → TMDb client (API externe)
+            HTTP                       HTTPS
+client  ───────────►  virtual  ─────────────►  API TMDb
+   │                 (port 8080)
+   │ Thrift              │ Thrift
+   └──────────►  thrift + model  ◄──┘
+                  (port 9090)
 ```
 
-## Modules Gradle
+| Module    | Exercice | Rôle                                                        |
+|-----------|----------|-------------------------------------------------------------|
+| `model`   | 1        | Base de films en mémoire (pré-remplie avec 100 films)       |
+| `thrift`  | 2        | Service Thrift exposant le modèle                           |
+| `tmdb`    | 3        | Client de l'API REST TheMovieDB                             |
+| `virtual` | 4        | Service REST combinant `thrift` et `tmdb`                   |
+| `client`  | 5        | Client en ligne de commande                                 |
 
-| Module    | Exercice | Rôle                                                                 |
-|-----------|----------|-----------------------------------------------------------------------|
-| `model`   | 1        | Domaine métier : `MovieModel`, `Movie`, `VisualisationInfo`, `MovieNotFoundException` |
-| `thrift`  | 2        | Service Thrift qui expose le `model` (`MovieService`, `MovieDto`)     |
-| `tmdb`    | 3        | Client REST vers l'API TMDb (`MovieInformationClient`, `MovieInfoDto`, `CharacterDto`) |
-| `virtual` | 4        | Service REST Spring Boot combinant `thrift` + `tmdb` (`VirtualMoviesInformationService`) |
-| `client`  | 5        | Client en ligne de commande consommant `virtual` et `thrift`          |
+## Prérequis
 
-## Répartition de l'équipe (3 personnes)
+- JDK 21
+- Compilateur **Apache Thrift 0.19.0** dans le `PATH` (`thrift --version`)
+- Une clé d'API TMDb (gratuite sur <https://www.themoviedb.org>)
 
-- **Ghilas** — `model` + `thrift` (modules couplés, base du projet)
-- **Anas** — `tmdb` (indépendant, aucune dépendance interne)
-- **Kamlia** — `virtual` + `client` (intègre le travail de Ghilas et Anas)
-
-Chaque module a son propre `README.md` avec le détail de ce qu'il contient et son propriétaire.
-
-**Règle de travail** : avant de coder, valider ensemble les interfaces/DTOs de chaque module
-(déjà décrits par les diagrammes de classes du sujet) pour permettre un développement en parallèle
-sans blocage. Diagrammes UML **avant** le code (pas de rétro-ingénierie).
-
-## Build
+## Compiler
 
 ```bash
 ./gradlew build
 ```
 
-## Lancement
+Génère le code Thrift, compile les cinq modules et lance les tests.
+
+## Lancer
+
+Dans trois terminaux, dans cet ordre :
 
 ```bash
-./gradlew :thrift:run                              # service Thrift, port 9090
-TMDB_API_KEY=<clé> ./gradlew :virtual:bootRun      # service REST, port 8080
-./gradlew :client:run --args="find 'The Matrix'"   # client
+# 1. Service Thrift (port 9090)
+./gradlew :thrift:run
+
+# 2. Service REST (port 8080)
+export TMDB_API_KEY=<votre_cle>
+./gradlew :virtual:bootRun
+
+# 3. Client
+./gradlew -q :client:run --args="find 'The Matrix'"
+./gradlew -q :client:run --args="add 'Dune' 2021 2026-10-01 8"
 ```
 
-Rapport de conception : [`docs/rapport.md`](docs/rapport.md).
+Le service REST s'interroge aussi directement :
+`curl "http://localhost:8080/movies?title=The%20Matrix"`
 
-## État
+## Configuration (optionnelle)
 
-Les cinq modules sont implémentés et testés (`./gradlew build`).
+| Où        | Paramètre                             | Défaut                  |
+|-----------|---------------------------------------|-------------------------|
+| `thrift`  | premier argument (port)               | `9090`                  |
+| `virtual` | `server.port`, `thrift.host`, `thrift.port` (`application.properties`) | `8080`, `localhost`, `9090` |
+| `client`  | `VIRTUAL_SERVICE_URL`                 | `http://localhost:8080` |
+| `client`  | `THRIFT_HOST`, `THRIFT_PORT`          | `localhost`, `9090`     |
+
+## Groupe
+
+Ghilas (`model`, `thrift`) · Anas (`tmdb`) · Kamelia (`virtual`, `client`)
