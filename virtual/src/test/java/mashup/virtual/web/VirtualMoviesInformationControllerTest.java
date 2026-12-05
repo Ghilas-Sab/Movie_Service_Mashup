@@ -50,7 +50,9 @@ class VirtualMoviesInformationControllerTest {
 
     @Test
     void missingTitleParameterIsBadRequest() throws Exception {
-        mockMvc.perform(get("/movies")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/movies"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Missing request parameter: title"));
     }
 
     @Test

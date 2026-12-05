@@ -14,15 +14,18 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 public class TMDbClientImpl implements MovieInformationClient {
 
     private static final String API_BASE_URL = "https://api.themoviedb.org/3";
     private static final String IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w500";
     private static final String API_KEY_ENV_VAR = "TMDB_API_KEY";
+    private static final int MAX_PARALLEL_REQUESTS = 20;
 
     private final HttpClient httpClient;
     private final Gson gson;
@@ -52,18 +55,41 @@ public class TMDbClientImpl implements MovieInformationClient {
                 getAsync(buildUri("/movie/" + movieId + "/credits", Map.of()))
                         .thenApply(body -> gson.fromJson(body, CreditsResponse.class));
 
-        MovieDetails details = detailsFuture.join();
-        CreditsResponse credits = creditsFuture.join();
+        MovieDetails details = join(detailsFuture);
+        CreditsResponse credits = join(creditsFuture);
 
         List<CastMember> cast = credits.cast == null ? List.of() : credits.cast;
-        List<CharacterDto> characters = cast.stream()
-                .map(castMember -> getAsync(buildUri("/person/" + castMember.id, Map.of()))
-                        .thenApply(body -> gson.fromJson(body, PersonDetails.class))
-                        .thenApply(person -> toCharacterDto(castMember, person)))
-                .map(CompletableFuture::join)
-                .toList();
+        return toMovieInfoDto(details, findCharacters(cast));
+    }
 
-        return toMovieInfoDto(details, characters);
+    private List<CharacterDto> findCharacters(List<CastMember> cast) {
+        List<CharacterDto> characters = new ArrayList<>();
+        for (int start = 0; start < cast.size(); start += MAX_PARALLEL_REQUESTS) {
+            List<CompletableFuture<CharacterDto>> batch = cast
+                    .subList(start, Math.min(start + MAX_PARALLEL_REQUESTS, cast.size()))
+                    .stream()
+                    .map(this::findCharacterAsync)
+                    .toList();
+            batch.forEach(future -> characters.add(join(future)));
+        }
+        return characters;
+    }
+
+    private CompletableFuture<CharacterDto> findCharacterAsync(CastMember castMember) {
+        return getAsync(buildUri("/person/" + castMember.id, Map.of()))
+                .thenApply(body -> gson.fromJson(body, PersonDetails.class))
+                .thenApply(person -> toCharacterDto(castMember, person));
+    }
+
+    private static <T> T join(CompletableFuture<T> future) {
+        try {
+            return future.join();
+        } catch (CompletionException e) {
+            if (e.getCause() instanceof TMDbClientException clientException) {
+                throw clientException;
+            }
+            throw new TMDbClientException("TMDb request failed", e.getCause());
+        }
     }
 
     private int searchMovieId(String title) throws MovieInfoNotFoundException {

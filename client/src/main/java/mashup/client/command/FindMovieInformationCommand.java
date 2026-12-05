@@ -18,11 +18,13 @@ public class FindMovieInformationCommand implements Command {
     }
 
     @Override
-    public void execute(PrintStream out) {
+    public boolean execute(PrintStream out) {
         try {
             print(movieInformationGateway.findMovieInformation(title), out);
+            return true;
         } catch (MovieInformationNotFoundException e) {
             out.println(e.getMessage());
+            return false;
         }
     }
 

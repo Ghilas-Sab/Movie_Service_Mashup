@@ -33,11 +33,16 @@ public class MovieModelImpl implements MovieModel {
     public List<Movie> findMoviesByYear(short year) {
         List<Movie> result = new ArrayList<>();
         for (Movie movie : movies) {
-            if (movie.getYear() == year) {
+            if (wasSeenIn(movie, year)) {
                 result.add(movie);
             }
         }
         return result;
+    }
+
+    private static boolean wasSeenIn(Movie movie, short year) {
+        return movie.getVisualisationInfo().stream()
+                .anyMatch(info -> info.getVisualisationDate().getYear() == year);
     }
 
     private Movie findByTitle(String title) {

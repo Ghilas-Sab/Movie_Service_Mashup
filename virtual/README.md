@@ -1,6 +1,4 @@
-# virtual
-
-**Exercice 4** — **Propriétaire : Kamlia**
+# virtual — Exercice 4
 
 Service REST (Spring Boot) `VirtualMoviesInformationService` qui combine le client `tmdb` et le
 client `thrift` pour produire une information de film unifiée.
@@ -26,7 +24,7 @@ de TMDb) et y ajoute uniquement ce que seul le service Thrift connaît : `visual
 | Cas                                             | Code |
 |-------------------------------------------------|------|
 | Film trouvé dans les deux sources               | 200  |
-| Titre absent ou vide                            | 400  |
+| Paramètre `title` absent, ou titre vide         | 400  |
 | Film absent du service Thrift ou de TMDb        | 404  |
 | Appel TMDb en échec                             | 502  |
 | Service Thrift injoignable                      | 503  |
